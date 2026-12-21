@@ -1,0 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&display=swap');
+@import "tailwindcss";
+
+body {
+  font-family: 'Poppins', sans-serif;
+  color: #000000;
+}
+
+.poppins-sans {
+  font-family: 'Poppins', sans-serif;
+}
+
+.pt-serif {
+  font-family: 'PT Serif', serif;
+}
+
+/* ── Gold Palette from Design Spec ──────────────────────────────────────────
+   #F3D34F - Soft Gold
+   #D59D1C - Deep Gold / Amber
+   #F5D958 - Bright Gold
+   #E0B12D - Classic Rich Gold
+   Text: Black / White only
+───────────────────────────────────────────────────────────────────────────── */
+
+.gold-text {
+  background: linear-gradient(to right, #F3D34F, #D59D1C, #F5D958, #E0B12D);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #F3D34F 0%, #D59D1C 50%, #E0B12D 100%);
+}
+
+.btn-gold {
+  background-color: #E0B12D;
+  color: #000000;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-gold:hover {
+  background-color: #D59D1C;
+  color: #000000;
+}
+
+.btn-gold-gradient {
+  background: linear-gradient(135deg, #F5D958 0%, #E0B12D 50%, #D59D1C 100%);
+  color: #000000;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-gold-gradient:hover {
+  background: linear-gradient(135deg, #F3D34F 0%, #D59D1C 50%, #E0B12D 100%);
+  color: #000000;
+}
+
+.btn-gold-outline {
+  border: 1px solid #D59D1C;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.btn-gold-outline:hover {
+  background-color: #F5D958;
+  color: #000000;
+}
+
+
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #F3D34F 0%, #D59D1C 50%, #E0B12D 100%);
+}
+
+.btn-gold {
+  background-color: #E0B12D;
+  color: #000000;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-gold:hover {
+  background-color: #D59D1C;
+  color: #000000;
+}
+
+.btn-gold-gradient {
+  background: linear-gradient(135deg, #F5D958 0%, #E0B12D 50%, #D59D1C 100%);
+  color: #000000;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-gold-gradient:hover {
+  background: linear-gradient(135deg, #F3D34F 0%, #D59D1C 50%, #E0B12D 100%);
+  color: #000000;
+}
+
+.btn-gold-outline {
+  border: 1px solid #D59D1C;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.btn-gold-outline:hover {
+  background-color: #F5D958;
+  color: #000000;
+}
