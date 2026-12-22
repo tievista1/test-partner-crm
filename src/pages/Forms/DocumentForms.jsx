@@ -134,9 +134,9 @@ const DocumentForms = ({ lead: propLead, onBack: propOnBack }) => {
     AVAILABLE_FORMS.find((f) => f.id === selectedFormId) || AVAILABLE_FORMS[0];
 
   // Lead display properties
-  const displayLeadName = selectedLead?.lead_name || "Lakshmi Narayanan";
+  const displayLeadName = selectedLead?.lead_name || "Select";
   const displayLeadType = selectedLead?.lead_type || "Resident Individual";
-  const firstName = displayLeadName.trim().split(/\s+/)[0] || "Prospect";
+  const firstName = displayLeadName.trim().split(/\s+/)[0] || "Client/Prospect";
 
   const handleBack = () => {
     if (propOnBack) {
@@ -413,7 +413,7 @@ const DocumentForms = ({ lead: propLead, onBack: propOnBack }) => {
                     </label>
                     <input
                       type="text"
-                      value={selectedLead?.email || "lakshmi.n@example.com"}
+                      value={selectedLead?.email}
                       readOnly
                       className="border border-slate-200 rounded-none px-3.5 py-2 text-[13.5px] bg-slate-50 text-black shadow-2xs cursor-not-allowed"
                     />
