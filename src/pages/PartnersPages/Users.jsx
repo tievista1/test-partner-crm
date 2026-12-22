@@ -366,7 +366,7 @@ const Users = () => {
             </div>
             {/* Big serif title matching screenshot (e.g. "0 clients") */}
             <h1 className="text-[34px] font-bold text-slate-900 pt-serif tracking-tight leading-none">
-              {filteredList.length} {headerCountLabel}
+              {filteredList.length} Clients/Prospects
             </h1>
           </div>
 

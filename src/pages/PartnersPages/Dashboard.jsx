@@ -1391,7 +1391,7 @@ const Dashboard = () => {
           <div className="bg-white rounded-none border border-slate-200 p-5 shadow-2xs flex flex-col justify-between min-h-[135px]">
             <span className="text-[13px] font-semibold text-black poppins-sans">
               Active pipeline · {pipelineSummary.total_leads}{" "}
-              {pipelineSummary.total_leads === 1 ? "prospect" : "prospects"}
+              {pipelineSummary.total_leads === 1 ? "Total" : "Total"}
             </span>
             <span style={{ fontFamily: 'Laura, serif' }} className="text-[26px] sm:text-[28px] font-bold text-black leading-none my-2 tracking-tight">
               {formatIndianCurrencyShort(pipelineSummary.total_aum)}

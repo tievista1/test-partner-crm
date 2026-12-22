@@ -37,7 +37,7 @@ const Navbar = () => {
   const navItems = [
     { name: "Dashboard", path: "/partner/dashboard", icon: <CalendarCheck strokeWidth={1.5} /> },
     { name: "Pipeline", path: "/partner/pipeline", icon: <Columns3 strokeWidth={1.5} /> },
-    { name: "Users", path: "/partner/users", icon: <Users strokeWidth={1.5} /> },
+    { name: "Client/Prospects", path: "/partner/users", icon: <Users strokeWidth={1.5} /> },
     { name: "Forms", path: "/partner/forms", icon: <NotebookText strokeWidth={1.5} /> },
     { name: "Your RM", path: "/partner/rm-profile", icon: <NotebookText strokeWidth={1.5} /> },
   ];

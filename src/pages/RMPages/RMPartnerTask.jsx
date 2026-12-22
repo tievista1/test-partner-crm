@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
-import { Plus, Check, X, Trash2, AlertCircle } from "lucide-react";
+import { Plus, X, Trash2, AlertCircle, Clock } from "lucide-react";
 import { API } from "../../../api/api.js";
 import { useAuth } from "../../customHooks/useAuth.js";
 import RMAddTasks from "../../components/RMComponents/RMAddTasks.jsx";
@@ -17,10 +17,6 @@ const WORK_CATEGORIES = [
   { key: "OT", label: "Other" },
 ];
 
-const CATEGORY_LABEL_BY_KEY = Object.fromEntries(
-  WORK_CATEGORIES.map((c) => [c.key, c.label])
-);
-
 const PRIORITY_OPTIONS = [
   { value: "HIGH", label: "High" },
   { value: "NORMAL", label: "Normal" },
@@ -31,6 +27,25 @@ const toDateInput = (value) => {
   if (!value) return "";
   const str = String(value).trim();
   return str.length >= 10 ? str.slice(0, 10) : "";
+};
+
+const formatRelativeTime = (dateStr) => {
+  if (!dateStr) return "Recently";
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return "Recently";
+
+  const diffMs = Date.now() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays <= 0) {
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    if (diffHours <= 1) return "Just now";
+    return "Today";
+  }
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 30) return `${diffDays} days ago`;
+  const diffMonths = Math.floor(diffDays / 30);
+  return `${diffMonths} ${diffMonths === 1 ? "month" : "months"} ago`;
 };
 
 const getDueBadge = (remindAt) => {
@@ -51,8 +66,8 @@ const getDueBadge = (remindAt) => {
   }
   if (diffDays === 1) {
     return {
-      text: "Tomorrow",
-      style: "bg-slate-100 text-slate-700 border border-slate-200/80",
+      text: "Due tomorrow",
+      style: "bg-amber-50 text-amber-800 border border-amber-300",
     };
   }
   if (diffDays < 0) {
@@ -374,32 +389,7 @@ const RMPartnerTask = () => {
     }
   };
 
-  // Toggle task done status via /rm/partner/task/update or /rm/task/update
-  const handleToggleDone = async (e, taskItem) => {
-    e.stopPropagation();
-    const isCompleted = taskItem.status === "COMPLETED";
-    const nextStatus = isCompleted ? "PENDING" : "COMPLETED";
-    const taskKey = getTaskKey(taskItem);
-
-    setTasks((prev) =>
-      prev.map((t) =>
-        getTaskKey(t) === taskKey ? { ...t, status: nextStatus } : t
-      )
-    );
-
-    try {
-      await updateTaskFields(taskItem, { status: nextStatus });
-    } catch (err) {
-      setTasks((prev) =>
-        prev.map((t) =>
-          getTaskKey(t) === taskKey ? { ...t, status: taskItem.status } : t
-        )
-      );
-      setError(err?.response?.data?.message || "Failed to update task status.");
-    }
-  };
-
-  // Update task_category when card is dropped into a new work column
+  // Update task_category when card is dropped into a new work column or dropdown changed
   const handleUpdateTaskCategory = async (taskItem, targetCategory) => {
     const taskKey = getTaskKey(taskItem);
     const oldCategory = taskItem.task_category || "OT";
@@ -968,47 +958,46 @@ const RMPartnerTask = () => {
                             isDragging ? "opacity-50" : ""
                           } ${isUpdating ? "ring-2 ring-[#E0B12D]" : ""}`}
                         >
-                          {/* Title + Checkbox */}
-                          <div className="flex items-start justify-between gap-3">
-                            <p
-                              className={`text-[13.5px] font-semibold leading-snug text-slate-900 ${
-                                isDone ? "line-through text-slate-500" : ""
-                              }`}
-                            >
-                              {isHigh && !isDone && (
-                                <span
-                                  className="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1.5 align-middle"
-                                  title="High priority"
-                                />
-                              )}
-                              {item.task_name}
-                            </p>
+                          {/* Card Top: Amber Dot + Title + Badge */}
+                          <div className="flex items-start justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                  isHigh && !isDone
+                                    ? "bg-rose-500"
+                                    : "bg-amber-500"
+                                }`}
+                                title={isHigh ? "High priority" : undefined}
+                              />
+                              <span
+                                className={`pt-serif font-bold text-[14.5px] leading-snug text-black truncate ${
+                                  isDone ? "line-through text-slate-400" : ""
+                                }`}
+                              >
+                                {item.task_name}
+                              </span>
+                            </div>
 
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleDone(e, item)}
-                              aria-label={
-                                isDone ? "Mark task pending" : "Mark task done"
-                              }
-                              className={`w-5 h-5 rounded-none border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer transition-colors ${
-                                isDone
-                                  ? "bg-[#E0B12D] border-[#D59D1C] text-slate-900"
-                                  : "border-slate-300 bg-white hover:border-[#D59D1C]"
-                              }`}
-                            >
-                              {isDone && (
-                                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                              )}
-                            </button>
+                            {isInternal ? (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none bg-slate-100 border border-slate-300 text-slate-700 shrink-0">
+                                Personal
+                              </span>
+                            ) : isPartnerRequest && partnerName ? (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none bg-slate-900 text-white uppercase shrink-0">
+                                FROM {partnerName.split(" ")[0]}
+                              </span>
+                            ) : (
+                              item.priority === "LOW" && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none border border-slate-200 bg-slate-50 text-slate-600 shrink-0">
+                                  LOW
+                                </span>
+                              )
+                            )}
                           </div>
 
-                          {/* Partner & Client or Internal Line */}
-                          {isInternal ? (
-                            <p className="mt-2.5 text-xs text-slate-500">
-                              Internal
-                            </p>
-                          ) : (
-                            <p className="mt-2.5 text-xs truncate">
+                          {/* Partner & Client Line */}
+                          {!isInternal && (
+                            <p className="mb-1.5 text-[11.5px] truncate">
                               <button
                                 type="button"
                                 onClick={(e) =>
@@ -1027,31 +1016,59 @@ const RMPartnerTask = () => {
                             </p>
                           )}
 
-                          {/* Footer Badges */}
-                          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                            {dueBadge ? (
-                              <span
-                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${dueBadge.style}`}
-                              >
-                                {dueBadge.text}
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
-                                No date
-                              </span>
-                            )}
+                          {/* To-do Line */}
+                          <div className="mb-3 text-[12.5px] text-slate-800 leading-snug">
+                            <span className="font-semibold text-black">
+                              To-do:{" "}
+                            </span>
+                            <span
+                              className={
+                                isDone ? "line-through text-slate-400" : ""
+                              }
+                            >
+                              {item.task || item.task_name}
+                            </span>
+                          </div>
 
-                            {isPartnerRequest && partnerName ? (
-                              <span className="px-2.5 py-0.5 rounded-none bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wide">
-                                FROM {partnerName.split(" ")[0]}
+                          {/* Due Date Indicator */}
+                          {dueBadge && (
+                            <div className="mb-3">
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-none ${dueBadge.style}`}
+                              >
+                                <Clock className="w-3 h-3" />
+                                <span>{dueBadge.text}</span>
                               </span>
-                            ) : (
-                              item.priority === "LOW" && (
-                                <span className="px-2 py-0.5 rounded-none border border-slate-200 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                                  LOW
-                                </span>
-                              )
-                            )}
+                            </div>
+                          )}
+
+                          {/* Card Footer: Category Selector Dropdown & Relative Time */}
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                            <div
+                              className="relative"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <select
+                                value={item.task_category || "OT"}
+                                onChange={(e) =>
+                                  handleUpdateTaskCategory(item, e.target.value)
+                                }
+                                className="border border-slate-200 rounded-none px-2 py-1 text-[11.5px] font-semibold text-black bg-white hover:border-[#E0B12D] focus:outline-none focus:border-[#E0B12D] shadow-2xs cursor-pointer transition-colors"
+                                title="Change type of work"
+                              >
+                                {WORK_CATEGORIES.map((cat) => (
+                                  <option key={cat.key} value={cat.key}>
+                                    {cat.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <span className="text-[11px] text-slate-400 font-medium truncate">
+                              {formatRelativeTime(
+                                item.updatedAt || item.createdAt
+                              )}
+                            </span>
                           </div>
                         </div>
                       );
@@ -1108,9 +1125,10 @@ const RMPartnerTask = () => {
                     </span>
                   </div>
 
-                  {/* Partner Task Rows */}
-                  <div className="divide-y divide-slate-100">
+                  {/* Partner Task Cards */}
+                  <div className="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 border-t border-slate-100">
                     {group.items.map((item) => {
+                      const taskKey = getTaskKey(item);
                       const dueBadge = getDueBadge(item.remindAt);
                       const isHigh = item.priority === "HIGH";
                       const isDone = item.status === "COMPLETED";
@@ -1130,104 +1148,128 @@ const RMPartnerTask = () => {
                           : clientNameByKey[
                               `${item.partner_id}-${item.clientProspectId}`
                             ] || `Client #${item.clientProspectId}`;
-                      const categoryLabel =
-                        CATEGORY_LABEL_BY_KEY[item.task_category || "OT"] ||
-                        "Other";
 
                       return (
                         <div
-                          key={`${item._source}-${item.id}`}
+                          key={taskKey}
                           onClick={() => handleOpenEditModal(item)}
-                          className={`px-6 py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors ${
-                            isDone ? "opacity-65" : ""
-                          }`}
+                          className={`bg-white rounded-none p-4 cursor-pointer transition-all hover:shadow-sm ${
+                            isPartnerRequest
+                              ? "border border-indigo-300 border-l-[3px] border-l-indigo-600 shadow-2xs"
+                              : "border border-slate-200/90 shadow-2xs"
+                          } ${isDone ? "opacity-65" : ""}`}
                         >
-                          <div className="flex items-start gap-3.5 min-w-0">
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleDone(e, item)}
-                              aria-label={
-                                isDone ? "Mark task pending" : "Mark task done"
-                              }
-                              className={`w-5 h-5 rounded-none border flex items-center justify-center shrink-0 mt-0.5 cursor-pointer transition-colors ${
-                                isDone
-                                  ? "bg-[#E0B12D] border-[#D59D1C] text-slate-900"
-                                  : "border-slate-300 bg-white hover:border-[#D59D1C]"
-                              }`}
-                            >
-                              {isDone && (
-                                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                              )}
-                            </button>
-
-                            <div className="min-w-0">
-                              <p
-                                className={`text-sm font-semibold text-slate-900 leading-snug ${
-                                  isDone ? "line-through text-slate-500" : ""
+                          {/* Card Top: Amber Dot + Title + Badge */}
+                          <div className="flex items-start justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                  isHigh && !isDone
+                                    ? "bg-rose-500"
+                                    : "bg-amber-500"
+                                }`}
+                                title={isHigh ? "High priority" : undefined}
+                              />
+                              <span
+                                className={`pt-serif font-bold text-[14.5px] leading-snug text-black truncate ${
+                                  isDone ? "line-through text-slate-400" : ""
                                 }`}
                               >
-                                {isHigh && !isDone && (
-                                  <span
-                                    className="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1.5 align-middle"
-                                    title="High priority"
-                                  />
-                                )}
                                 {item.task_name}
-                              </p>
-
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                                {isInternal ? (
-                                  <span className="text-slate-500 font-medium">
-                                    Internal
-                                  </span>
-                                ) : (
-                                  <span className="truncate">
-                                    <button
-                                      type="button"
-                                      onClick={(e) =>
-                                        handleOpenPartnerProfile(
-                                          e,
-                                          item.partner_id
-                                        )
-                                      }
-                                      className="underline decoration-slate-400 underline-offset-2 font-medium text-slate-800 hover:text-[#B98912] cursor-pointer"
-                                    >
-                                      {partnerName}
-                                    </button>
-                                    {clientName && (
-                                      <span className="text-slate-500">
-                                        {" "}
-                                        · {clientName}
-                                      </span>
-                                    )}
-                                  </span>
-                                )}
-
-                                {isPartnerRequest && partnerName && (
-                                  <span className="px-2 py-0.5 rounded-none bg-[#0F1E33] text-white text-[10px] font-bold uppercase tracking-wide">
-                                    FROM {partnerName.split(" ")[0]}
-                                  </span>
-                                )}
-
-                                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-medium text-slate-700">
-                                  {categoryLabel}
-                                </span>
-                              </div>
+                              </span>
                             </div>
-                          </div>
 
-                          <div className="shrink-0">
-                            {dueBadge ? (
-                              <span
-                                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${dueBadge.style}`}
-                              >
-                                {dueBadge.text}
+                            {isInternal ? (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none bg-slate-100 border border-slate-300 text-slate-700 shrink-0">
+                                Personal
+                              </span>
+                            ) : isPartnerRequest && partnerName ? (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none bg-slate-900 text-white uppercase shrink-0">
+                                FROM {partnerName.split(" ")[0]}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500 whitespace-nowrap">
-                                No date
-                              </span>
+                              item.priority === "LOW" && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none border border-slate-200 bg-slate-50 text-slate-600 shrink-0">
+                                  LOW
+                                </span>
+                              )
                             )}
+                          </div>
+
+                          {/* Partner & Client Line */}
+                          {!isInternal && (
+                            <p className="mb-1.5 text-[11.5px] truncate">
+                              <button
+                                type="button"
+                                onClick={(e) =>
+                                  handleOpenPartnerProfile(e, item.partner_id)
+                                }
+                                className="underline decoration-slate-400 underline-offset-2 font-medium text-slate-800 hover:text-[#B98912] cursor-pointer"
+                              >
+                                {partnerName}
+                              </button>
+                              {clientName && (
+                                <span className="text-slate-500">
+                                  {" "}
+                                  · {clientName}
+                                </span>
+                              )}
+                            </p>
+                          )}
+
+                          {/* To-do Line */}
+                          <div className="mb-3 text-[12.5px] text-slate-800 leading-snug">
+                            <span className="font-semibold text-black">
+                              To-do:{" "}
+                            </span>
+                            <span
+                              className={
+                                isDone ? "line-through text-slate-400" : ""
+                              }
+                            >
+                              {item.task || item.task_name}
+                            </span>
+                          </div>
+
+                          {/* Due Date Indicator */}
+                          {dueBadge && (
+                            <div className="mb-3">
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-none ${dueBadge.style}`}
+                              >
+                                <Clock className="w-3 h-3" />
+                                <span>{dueBadge.text}</span>
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Card Footer: Category Selector Dropdown & Relative Time */}
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                            <div
+                              className="relative"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <select
+                                value={item.task_category || "OT"}
+                                onChange={(e) =>
+                                  handleUpdateTaskCategory(item, e.target.value)
+                                }
+                                className="border border-slate-200 rounded-none px-2 py-1 text-[11.5px] font-semibold text-black bg-white hover:border-[#E0B12D] focus:outline-none focus:border-[#E0B12D] shadow-2xs cursor-pointer transition-colors"
+                                title="Change type of work"
+                              >
+                                {WORK_CATEGORIES.map((cat) => (
+                                  <option key={cat.key} value={cat.key}>
+                                    {cat.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <span className="text-[11px] text-slate-400 font-medium truncate">
+                              {formatRelativeTime(
+                                item.updatedAt || item.createdAt
+                              )}
+                            </span>
                           </div>
                         </div>
                       );
