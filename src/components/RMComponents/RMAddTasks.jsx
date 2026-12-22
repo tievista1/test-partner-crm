@@ -213,17 +213,17 @@ const RMAddTasks = ({
 
     const userId = getUserId();
     const headers = { headers: { Authorization: `Bearer ${authToken}` } };
-    const hasPartnerAndClient = Boolean(partnerId && clientProspectId);
+    const hasPartner = Boolean(partnerId);
 
     setSubmitting(true);
     try {
-      if (hasPartnerAndClient) {
-        // Partner + shared client task -> rm_partners_tasks
+      if (hasPartner) {
+        // Partner task (with optional client/prospect) -> rm_partners_tasks
         await axios.post(
           `${API}/rm/partner/task/create`,
           {
             partner_id: Number(partnerId),
-            clientProspectId: Number(clientProspectId),
+            clientProspectId: clientProspectId ? Number(clientProspectId) : null,
             task_name: trimmedTask,
             task: trimmedTask,
             task_category: taskCategory,
@@ -235,7 +235,7 @@ const RMAddTasks = ({
           headers
         );
       } else {
-        // Internal / non-client task -> rm_tasks
+        // No partner (Internal) -> rm_tasks
         await axios.post(
           `${API}/rm/task/create`,
           {

@@ -1,5 +1,5 @@
 import axios from "axios";
-export const API = 'https://partnercrm-api.tievista.com/api'  //http://localhost:3000/api
+export const API = 'http://localhost:3000/api'  //http://localhost:3000/api //https://partnercrm-api.tievista.com/api
 
 const HMAC_SECRET = 'KJTRSASDFHJMBVCDRTYJ259';
 

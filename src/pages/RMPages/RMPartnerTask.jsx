@@ -5,6 +5,7 @@ import { Plus, Check, X, Trash2, AlertCircle } from "lucide-react";
 import { API } from "../../../api/api.js";
 import { useAuth } from "../../customHooks/useAuth.js";
 import RMAddTasks from "../../components/RMComponents/RMAddTasks.jsx";
+import RMPartnerProfile from "./RMPartnerProfile.jsx";
 
 const WORK_CATEGORIES = [
   { key: "PAQ", label: "Partner acquisition" },
@@ -94,6 +95,9 @@ const RMPartnerTask = () => {
 
   // Add Task modal (RMAddTasks)
   const [addModalOpen, setAddModalOpen] = useState(false);
+
+  // Selected partner profile view
+  const [selectedProfilePartner, setSelectedProfilePartner] = useState(null);
 
   // Edit Task modal state
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -317,6 +321,17 @@ const RMPartnerTask = () => {
     if (value !== "all" && !clientsByPartner[value]) {
       await loadClientsForPartner(value);
     }
+  };
+
+    const handleOpenPartnerProfile = (e, partnerId) => {
+    e.stopPropagation();
+    if (!partnerId) return;
+    const matchedPartner =
+      partners.find((p) => Number(p.id) === Number(partnerId)) || null;
+    setSelectedProfilePartner({
+      id: Number(partnerId),
+      partner: matchedPartner,
+    });
   };
 
   const handleCategoryColumnClick = async (categoryKey) => {
@@ -583,8 +598,6 @@ const RMPartnerTask = () => {
           `${API}/rm/partner/task/delete`,
           {
             id: editingTask.id,
-            partner_id: editingTask.partner_id,
-            clientProspectId: editingTask.clientProspectId,
             ...(userId ? { user_id: userId } : {}),
           },
           getHeaders()
@@ -683,6 +696,7 @@ const RMPartnerTask = () => {
       )
       .map((p) => ({
         key: `partner-${p.id}`,
+        partnerId: p.id,
         title: p.entity_name,
         badge: p.access === "N" ? "OFFLINE" : "FA DESK",
         isFaDesk: p.access !== "N",
@@ -694,6 +708,7 @@ const RMPartnerTask = () => {
       })),
     ...offlinePartnerIds.map((pid) => ({
       key: `partner-${pid}`,
+      partnerId: pid,
       title: `Partner #${pid}`,
       badge: "OFFLINE",
       isFaDesk: false,
@@ -707,6 +722,7 @@ const RMPartnerTask = () => {
       ? [
           {
             key: "internal",
+            partnerId: null,
             title: "Internal",
             badge: "INTERNAL",
             isFaDesk: false,
@@ -716,6 +732,19 @@ const RMPartnerTask = () => {
         ]
       : []),
   ].filter((group) => group.items.length > 0);
+
+  if (selectedProfilePartner) {
+    return (
+      <RMPartnerProfile
+        partnerId={selectedProfilePartner.id}
+        initialPartner={selectedProfilePartner.partner}
+        onBack={() => {
+          setSelectedProfilePartner(null);
+          loadAllTasks(selectedCategory);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] poppins-sans text-slate-900">
@@ -917,11 +946,12 @@ const RMPartnerTask = () => {
                         ? ""
                         : partnerNameById[item.partner_id] ||
                           `Partner #${item.partner_id}`;
-                      const clientName = isInternal
-                        ? ""
-                        : clientNameByKey[
-                            `${item.partner_id}-${item.clientProspectId}`
-                          ] || `Client #${item.clientProspectId}`;
+                      const clientName =
+                        isInternal || !item.clientProspectId
+                          ? ""
+                          : clientNameByKey[
+                              `${item.partner_id}-${item.clientProspectId}`
+                            ] || `Client #${item.clientProspectId}`;
 
                       return (
                         <div
@@ -979,9 +1009,15 @@ const RMPartnerTask = () => {
                             </p>
                           ) : (
                             <p className="mt-2.5 text-xs truncate">
-                              <span className="underline decoration-slate-400 underline-offset-2 font-medium text-slate-800">
+                              <button
+                                type="button"
+                                onClick={(e) =>
+                                  handleOpenPartnerProfile(e, item.partner_id)
+                                }
+                                className="underline decoration-slate-400 underline-offset-2 font-medium text-slate-800 hover:text-[#B98912] cursor-pointer"
+                              >
                                 {partnerName}
-                              </span>
+                              </button>
                               {clientName && (
                                 <span className="text-slate-500">
                                   {" "}
@@ -1041,9 +1077,21 @@ const RMPartnerTask = () => {
                   {/* Partner Card Header */}
                   <div className="px-6 pt-5 pb-3 flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-2.5">
-                      <h2 className="pt-serif text-xl font-bold text-slate-900">
-                        {group.title}
-                      </h2>
+                      {group.isInternal ? (
+                        <h2 className="pt-serif text-xl font-bold text-slate-900">
+                          {group.title}
+                        </h2>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleOpenPartnerProfile(e, group.partnerId)
+                          }
+                          className="pt-serif text-xl font-bold text-slate-900 hover:text-[#B98912] underline decoration-slate-300 underline-offset-4 cursor-pointer text-left"
+                        >
+                          {group.title}
+                        </button>
+                      )}
                       <span className="text-xs font-medium text-slate-500">
                         {group.items.length}
                       </span>
@@ -1076,11 +1124,12 @@ const RMPartnerTask = () => {
                         ? ""
                         : partnerNameById[item.partner_id] ||
                           `Partner #${item.partner_id}`;
-                      const clientName = isInternal
-                        ? ""
-                        : clientNameByKey[
-                            `${item.partner_id}-${item.clientProspectId}`
-                          ] || `Client #${item.clientProspectId}`;
+                      const clientName =
+                        isInternal || !item.clientProspectId
+                          ? ""
+                          : clientNameByKey[
+                              `${item.partner_id}-${item.clientProspectId}`
+                            ] || `Client #${item.clientProspectId}`;
                       const categoryLabel =
                         CATEGORY_LABEL_BY_KEY[item.task_category || "OT"] ||
                         "Other";
@@ -1133,9 +1182,18 @@ const RMPartnerTask = () => {
                                   </span>
                                 ) : (
                                   <span className="truncate">
-                                    <span className="underline decoration-slate-400 underline-offset-2 font-medium text-slate-800">
+                                    <button
+                                      type="button"
+                                      onClick={(e) =>
+                                        handleOpenPartnerProfile(
+                                          e,
+                                          item.partner_id
+                                        )
+                                      }
+                                      className="underline decoration-slate-400 underline-offset-2 font-medium text-slate-800 hover:text-[#B98912] cursor-pointer"
+                                    >
                                       {partnerName}
-                                    </span>
+                                    </button>
                                     {clientName && (
                                       <span className="text-slate-500">
                                         {" "}

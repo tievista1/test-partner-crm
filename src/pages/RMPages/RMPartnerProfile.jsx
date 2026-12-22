@@ -8,6 +8,8 @@ import {
   Check,
   X,
   AlertCircle,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { API } from "../../../api/api.js";
 import { useAuth } from "../../customHooks/useAuth.js";
@@ -43,6 +45,12 @@ const formatShortDate = (value) => {
   return dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
 
+const toDateInput = (value) => {
+  if (!value) return "";
+  const str = String(value).trim();
+  return str.length >= 10 ? str.slice(0, 10) : "";
+};
+
 const parseTagList = (raw) => {
   if (!raw) return [];
   return String(raw)
@@ -65,6 +73,21 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
   const [activeTab, setActiveTab] = useState("overview");
   const [warmth, setWarmth] = useState("Hot");
   const [addTaskOpen, setAddTaskOpen] = useState(false);
+
+  // Edit / Delete Task state
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingTaskId, setDeletingTaskId] = useState(null);
+  const [editError, setEditError] = useState("");
+  const [editForm, setEditForm] = useState({
+    task_name: "",
+    task: "",
+    task_category: "PAQ",
+    priority: "NORMAL",
+    status: "PENDING",
+    remindAt: "",
+  });
 
   // Touchpoint quick modal (saved in localStorage per partner)
   const [touchpointModalOpen, setTouchpointModalOpen] = useState(false);
@@ -219,7 +242,7 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
           id: taskItem.id,
           rm_id: Number(rmId),
           partner_id: Number(partnerId),
-          clientProspectId: taskItem.clientProspectId,
+          clientProspectId: taskItem.clientProspectId ?? null,
           status: nextStatus,
         },
         getHeaders()
@@ -230,6 +253,88 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
           t.id === taskItem.id ? { ...t, status: taskItem.status } : t
         )
       );
+    }
+  };
+
+  const handleOpenEditModal = (taskItem) => {
+    setEditingTask(taskItem);
+    setEditError("");
+    setEditForm({
+      task_name: taskItem.task_name || "",
+      task: taskItem.task || "",
+      task_category: taskItem.task_category || "OT",
+      priority: taskItem.priority || "NORMAL",
+      status: taskItem.status || "PENDING",
+      remindAt: toDateInput(taskItem.remindAt),
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingTask) return;
+
+    const trimmedTitle = editForm.task_name.trim();
+    const trimmedDesc = editForm.task.trim() || trimmedTitle;
+    if (!trimmedTitle) {
+      setEditError("Task title is required.");
+      return;
+    }
+
+    setSavingEdit(true);
+    setEditError("");
+    try {
+      await axios.post(
+        `${API}/rm/partner/task/update`,
+        {
+          id: editingTask.id,
+          rm_id: Number(rmId),
+          partner_id: Number(partnerId),
+          clientProspectId: editingTask.clientProspectId ?? null,
+          task_name: trimmedTitle,
+          task: trimmedDesc,
+          task_category: editForm.task_category,
+          priority: editForm.priority,
+          status: editForm.status,
+          remindAt: editForm.remindAt || null,
+        },
+        getHeaders()
+      );
+      setEditModalOpen(false);
+      await reloadTasks();
+    } catch (err) {
+      setEditError(err?.response?.data?.message || "Failed to update task.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDeleteTask = async (taskItem) => {
+    if (!taskItem?.id) return;
+    setDeletingTaskId(taskItem.id);
+    setError("");
+    try {
+      await axios.post(
+        `${API}/rm/partner/task/delete`,
+        {
+          id: taskItem.id,
+          ...(rmId ? { rm_id: Number(rmId) } : {}),
+        },
+        getHeaders()
+      );
+      if (editingTask?.id === taskItem.id) {
+        setEditModalOpen(false);
+      }
+      await reloadTasks();
+    } catch (err) {
+      const msg = err?.response?.data?.message || "Failed to delete task.";
+      if (editModalOpen) {
+        setEditError(msg);
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setDeletingTaskId(null);
     }
   };
 
@@ -631,7 +736,7 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
                         isDone ? "opacity-65" : ""
                       }`}
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
                         <button
                           type="button"
                           onClick={() => handleToggleTask(taskItem)}
@@ -645,7 +750,7 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
                             <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                           )}
                         </button>
-                        <div>
+                        <div className="min-w-0">
                           <p
                             className={`text-sm font-semibold text-slate-900 ${
                               isDone ? "line-through text-slate-500" : ""
@@ -664,6 +769,30 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
                             )}
                           </div>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(taskItem)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                          title="Edit task"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingTaskId === taskItem.id}
+                          onClick={() => handleDeleteTask(taskItem)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-none border border-rose-200 bg-white hover:bg-rose-50 text-xs font-semibold text-rose-600 cursor-pointer disabled:opacity-50"
+                          title="Delete task"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>
+                            {deletingTaskId === taskItem.id ? "Deleting..." : "Delete"}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   );
@@ -748,6 +877,183 @@ const RMPartnerProfile = ({ partnerId, initialPartner = null, onBack }) => {
           onClose={() => setAddTaskOpen(false)}
           onTaskCreated={reloadTasks}
         />
+      )}
+
+      {/* Edit Task Modal */}
+      {editModalOpen && editingTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 py-6">
+          <div className="w-full max-w-lg rounded-none bg-white border border-slate-200 shadow-xl p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Partner Task
+                </p>
+                <h3 className="pt-serif text-xl font-bold text-slate-900 mt-0.5">
+                  Edit Task
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(false)}
+                className="p-1.5 rounded-none text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editError && (
+              <div className="mt-4 flex items-center gap-2 rounded-none border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{editError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEdit} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Task Title *
+                </label>
+                <input
+                  type="text"
+                  maxLength={250}
+                  value={editForm.task_name}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({
+                      ...prev,
+                      task_name: e.target.value,
+                    }))
+                  }
+                  className="w-full rounded-none border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#E0B12D]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Task Details
+                </label>
+                <textarea
+                  rows={3}
+                  value={editForm.task}
+                  onChange={(e) =>
+                    setEditForm((prev) => ({ ...prev, task: e.target.value }))
+                  }
+                  className="w-full rounded-none border border-slate-200 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#E0B12D] resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Type of Work
+                  </label>
+                  <select
+                    value={editForm.task_category}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        task_category: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-none border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#E0B12D]"
+                  >
+                    {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Priority
+                  </label>
+                  <select
+                    value={editForm.priority}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        priority: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-none border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#E0B12D]"
+                  >
+                    <option value="HIGH">High</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="LOW">Low</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={editForm.status}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        status: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-none border border-slate-200 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#E0B12D]"
+                  >
+                    <option value="PENDING">Pending</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Remind At
+                  </label>
+                  <input
+                    type="date"
+                    value={editForm.remindAt}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        remindAt: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-none border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-[#E0B12D]"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={savingEdit || deletingTaskId === editingTask.id}
+                  onClick={() => handleDeleteTask(editingTask)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-none border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditModalOpen(false)}
+                    className="px-4 py-2 rounded-none border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="btn-gold px-4 py-2 rounded-none text-xs cursor-pointer disabled:opacity-60"
+                  >
+                    {savingEdit ? "Saving..." : "Save changes"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* Log Touchpoint Modal */}
