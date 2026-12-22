@@ -1381,7 +1381,6 @@ const Dashboard = () => {
           <div className="bg-white rounded-none border border-slate-200 p-5 shadow-2xs flex flex-col justify-between min-h-[135px]">
             <span className="text-[13px] font-semibold text-black poppins-sans">Waiting on clients</span>
             <span className="pt-serif text-[32px] font-bold text-black leading-none my-2">{waitingOnClientsCount}</span>
-            <span className="text-[12px] text-black/70 font-medium poppins-sans">5 documents · 1 form</span>
           </div>
           <div className="bg-white rounded-none border border-slate-200 p-5 shadow-2xs flex flex-col justify-between min-h-[135px]">
             <span className="text-[13px] font-semibold text-black poppins-sans">Needs attention</span>
