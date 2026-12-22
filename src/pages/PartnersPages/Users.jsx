@@ -362,7 +362,7 @@ const Users = () => {
           <div>
             {/* Small uppercase subtitle matching screenshot */}
             <div className="text-[11px] font-bold text-slate-500 tracking-wider uppercase mb-1">
-              {headerSubtitle}
+              Clients/Prospects
             </div>
             {/* Big serif title matching screenshot (e.g. "0 clients") */}
             <h1 className="text-[34px] font-bold text-slate-900 pt-serif tracking-tight leading-none">
@@ -381,21 +381,6 @@ const Users = () => {
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-[#D59D1C]" : ""}`} />
             </button>
 
-            {/* Add Button */}
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 bg-[#0F2942] hover:bg-[#16385a] text-white px-4 py-2 rounded-none text-xs font-semibold transition-colors shadow-2xs cursor-pointer select-none"
-            >
-              <Plus className="w-4 h-4" />
-              <span>
-                {leadFilter === "CLIENT"
-                  ? "Add client"
-                  : leadFilter === "PROSPECT"
-                    ? "Add prospect"
-                    : "Add lead"}
-              </span>
-            </button>
           </div>
         </div>
 
@@ -433,7 +418,7 @@ const Users = () => {
                 onChange={(e) => setLeadFilter(e.target.value)}
                 className="appearance-none bg-white border border-slate-200/90 rounded-none pl-3.5 pr-8 py-2 text-[13px] font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:border-[#E0B12D] shadow-2xs cursor-pointer"
               >
-                <option value="ALL">All leads</option>
+                <option value="ALL">All</option>
                 <option value="CLIENT">Clients</option>
                 <option value="PROSPECT">Prospects</option>
               </select>
